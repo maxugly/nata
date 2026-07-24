@@ -201,7 +201,7 @@ return nata_slot_read_valid(slot_at_tail) == 1
 1. If tail slot `valid != 1` → return 0 (empty)  
 2. `smp_rmb()`; copy header from slot+4  
 3. Validate magic/len; on failure: drop count, clear valid, advance tail, return &lt;0  
-4. `dev_alloc_skb`; copy payload from slot+20; on OOM: consume slot, return &lt;0  
+4. `napi_alloc_skb`; copy payload from slot+20; on OOM: consume slot, return &lt;0
 5. Clear valid, advance tail; update stats  
 6. Return skb (caller: `eth_type_trans` + `napi_gro_receive`)  
 
