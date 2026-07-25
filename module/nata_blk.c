@@ -237,14 +237,13 @@ int sim_rx_dequeue(struct nata_priv *priv, int is_dev0, struct sk_buff **skbp)
 		return -EINVAL;
 	}
 
-	skb = dev_alloc_skb(hdr.len + 2);
+	skb = napi_alloc_skb(is_dev0 ? &priv->napi0 : &priv->napi1, hdr.len);
 	if (!skb) {
 		priv->dropped_blocks++;
 		nata_slot_write_valid(slot, 0);
 		*tail = (*tail + 1) & NATA_RING_MASK;
 		return -ENOMEM;
 	}
-	skb_reserve(skb, 2);
 
 	memcpy(skb_put(skb, hdr.len), slot + NATA_SLOT_PAYLOAD_OFF, hdr.len);
 
