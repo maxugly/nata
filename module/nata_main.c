@@ -23,6 +23,10 @@ static long nata_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 {
 	struct nata_priv *priv = global_priv;
 
+	/* SECURITY CONCERN: Ensure only users with network admin privileges can control NATA */
+	if (!capable(CAP_NET_ADMIN))
+		return -EPERM;
+
 	if (!priv)
 		return -ENODEV;
 
