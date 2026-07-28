@@ -141,7 +141,7 @@ Symmetric via shared `nata_xmit(..., is_dev0=0)`.
 |-----------|----------|
 | Ring full (`-ENOSPC`) | `NETDEV_TX_BUSY`, `netif_stop_queue`, skb **not** freed, `ring_full_drops++` |
 | Last free slot just filled | Proactive `netif_stop_queue` after successful enqueue |
-| Slot freed in NAPI | `netif_wake_queue` on the **producer** netdev if stopped |
+| Slot freed in NAPI | `netif_wake_queue` on the **producer** netdev if stopped (batched per poll) |
 | Invalid frame | Free skb, `NETDEV_TX_OK`, `tx_errors++` |
 
 ### 5.4 `is_dev0` convention (critical)
@@ -176,11 +176,12 @@ Shared poll (`nata_poll`):
 while work < budget:
   spin_lock
     ret = sim_rx_dequeue(...)   // may clear valid + advance tail
-    if ret != 0: netif_wake_queue(producer) if stopped
   spin_unlock
   if empty → break
+  if ret != 0: slots_freed = 1
   if error → continue
   eth_type_trans; napi_gro_receive; work++
+if slots_freed: netif_wake_queue(producer) if stopped
 if work < budget:
   napi_complete_done
   if check_rx_pending → napi_schedule   // race after empty
