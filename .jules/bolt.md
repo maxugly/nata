@@ -6,3 +6,7 @@
 ## 2024-07-28 - NAPI Polling Context SKB Allocation
 **Learning:** In NAPI polling context, `napi_alloc_skb` is preferred over generic `dev_alloc_skb`. `napi_alloc_skb` leverages per-CPU caches for efficiency in high-throughput network receive paths. Also, `napi_alloc_skb` automatically handles `NET_IP_ALIGN`, removing the need for manual `skb_reserve(skb, 2)`.
 **Action:** Use `napi_alloc_skb(napi, len)` when allocating SKBs in a NAPI poll loop or SoftIRQ context, and remove manual alignment reserves.
+
+## 2026-07-29 - Batching Producer Wakeups
+**Learning:** In the NATA NAPI polling context, waking up the producer netdev on every dequeued packet inside the spinlock causes high contention.
+**Action:** Batch producer wakeups outside the ring buffer spinlock to minimize contention overhead.
