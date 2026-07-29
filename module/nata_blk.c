@@ -165,7 +165,8 @@ int sim_tx_packet(struct nata_priv *priv, struct sk_buff *skb, int is_dev0)
 	/* Ensure clean valid before filling (stale clear) */
 	nata_slot_write_valid(slot, 0);
 
-	memcpy(slot + NATA_SLOT_PAYLOAD_OFF, skb->data, skb->len);
+	if (skb_copy_bits(skb, 0, slot + NATA_SLOT_PAYLOAD_OFF, skb->len))
+		return -EINVAL; /* Out of bounds read on fragmented skb */
 	memcpy(slot + NATA_SLOT_HDR_OFF, &hdr, sizeof(hdr));
 	smp_wmb();
 	nata_slot_write_valid(slot, 1);
