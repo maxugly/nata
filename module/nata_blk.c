@@ -157,15 +157,17 @@ int sim_tx_packet(struct nata_priv *priv, struct sk_buff *skb, int is_dev0)
 	    skb->len > max_payload)
 		return -EINVAL;
 
+	/* Ensure clean valid before filling (stale clear) */
+	nata_slot_write_valid(slot, 0);
+
+	/* SECURITY CONCERN: Prevent out-of-bounds memory reads from fragmented sk_buff structures */
+	if (skb_copy_bits(skb, 0, slot + NATA_SLOT_PAYLOAD_OFF, skb->len))
+		return -EFAULT;
+
 	hdr.magic = NATA_MAGIC;
 	hdr.len = skb->len;
 	hdr.seq = ++(*tx_seq);
 	hdr.reserved = 0;
-
-	/* Ensure clean valid before filling (stale clear) */
-	nata_slot_write_valid(slot, 0);
-
-	memcpy(slot + NATA_SLOT_PAYLOAD_OFF, skb->data, skb->len);
 	memcpy(slot + NATA_SLOT_HDR_OFF, &hdr, sizeof(hdr));
 	smp_wmb();
 	nata_slot_write_valid(slot, 1);
