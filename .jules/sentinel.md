@@ -7,3 +7,7 @@
 **Vulnerability:** The NATA control device (`/dev/nata_ctl`) allowed any unprivileged user to bind or unbind the virtual network interface to physical block devices via ioctl commands, leading to potential unauthorized device access and manipulation.
 **Learning:** Linux kernel ioctls require explicit capability checks (e.g., `capable(CAP_NET_ADMIN)`) for sensitive operations to enforce access control, even if the device file permissions are restrictive. The capability model enforces privileged operation correctly, not just file permissions.
 **Prevention:** Implement capability checks in device control paths (ioctls) that mutate system state or grant access to sensitive resources, such as network device bindings.
+## 2024-08-03 - Out-of-bounds memory read with nonlinear skb
+**Vulnerability:** In the NATA kernel module, packet transmission copied payload data directly from `skb->data` using `memcpy()`, assuming the skb is linear. For fragmented skbs, this reads out of bounds, potentially leaking kernel memory or crashing the system.
+**Learning:** `skb->data` only points to the linear header portion (up to `skb_headlen(skb)`). The total length is `skb->len`.
+**Prevention:** Always use `skb_copy_bits()` when copying from an skb unless it is guaranteed to be linear (e.g. `skb_is_nonlinear(skb)` is false).
