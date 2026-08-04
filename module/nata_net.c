@@ -27,6 +27,7 @@ static int nata_poll(struct napi_struct *napi, int budget)
 	struct nata_priv *priv = *(struct nata_priv **)netdev_priv(dev);
 	int is_dev0 = (dev == priv->netdev0) ? 1 : 0;
 	int work = 0;
+	int wake_peer = 0;
 
 	while (work < budget) {
 		struct sk_buff *skb = NULL;
@@ -35,7 +36,7 @@ static int nata_poll(struct napi_struct *napi, int budget)
 		spin_lock(&priv->lock);
 		ret = sim_rx_dequeue(priv, is_dev0, &skb);
 		if (ret != 0)
-			nata_wake_tx_peer(priv, is_dev0);
+			wake_peer = 1;
 		spin_unlock(&priv->lock);
 
 		if (ret == 0)
@@ -47,6 +48,9 @@ static int nata_poll(struct napi_struct *napi, int budget)
 		napi_gro_receive(napi, skb);
 		work++;
 	}
+
+	if (wake_peer)
+		nata_wake_tx_peer(priv, is_dev0);
 
 	if (work < budget) {
 		napi_complete_done(napi, work);
