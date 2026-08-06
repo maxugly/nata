@@ -34,8 +34,6 @@ static int nata_poll(struct napi_struct *napi, int budget)
 
 		spin_lock(&priv->lock);
 		ret = sim_rx_dequeue(priv, is_dev0, &skb);
-		if (ret != 0)
-			nata_wake_tx_peer(priv, is_dev0);
 		spin_unlock(&priv->lock);
 
 		if (ret == 0)
@@ -47,6 +45,10 @@ static int nata_poll(struct napi_struct *napi, int budget)
 		napi_gro_receive(napi, skb);
 		work++;
 	}
+
+	/* Batch producer wakeups outside the spinlock to minimize contention overhead */
+	if (work > 0)
+		nata_wake_tx_peer(priv, is_dev0);
 
 	if (work < budget) {
 		napi_complete_done(napi, work);
